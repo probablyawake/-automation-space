@@ -1,0 +1,170 @@
+{
+  "name": "Trend-Scouting",
+  "nodes": [
+    {
+      "parameters": {
+        "tableId": "trends",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "source",
+              "fieldValue": "={{ $json.source }}"
+            },
+            {
+              "fieldId": "topic",
+              "fieldValue": "={{ $json.topic }}"
+            },
+            {
+              "fieldId": "volume_score",
+              "fieldValue": "={{ $json.volume_score }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        128,
+        -16
+      ],
+      "id": "811ab27e-6799-425b-ab80-45d2b4af2ade",
+      "name": "Create a row",
+      "credentials": {
+        "supabaseApi": {
+          "id": "HkUTlCadZfeUFI7V",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 4
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -320,
+        -16
+      ],
+      "id": "d99a44e9-c7b1-42c7-9cb6-1251f2e650c6",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "url": "https://trends.google.com/trending/rss?geo=DE",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -208,
+        -16
+      ],
+      "id": "d2b8a94f-39d5-4efa-9258-8991800cd0e6",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.xml",
+      "typeVersion": 1,
+      "position": [
+        -96,
+        -16
+      ],
+      "id": "3638cae1-ccdb-4f4d-aa5e-9b8f8762f8b3",
+      "name": "XML"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Holt die sauberen Daten aus dem XML-Node\nconst data = $input.all()[0]?.json;\nconst items = data?.rss?.channel?.item || [];\n\n// Formatiert die Liste für Supabase\nreturn items.map(item => {\n  return {\n    json: {\n      source: 'google_trends',\n      topic: Array.isArray(item.title) ? item.title[0] : item.title,\n      volume_score: parseInt(String(item['ht:approx_traffic'] || '').replace(/[^0-9]/g, '')) || 1000\n    }\n  };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        16,
+        -16
+      ],
+      "id": "609f86fd-bf5c-4dc4-b4bc-1eddfe60c584",
+      "name": "Code in JavaScript"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a row": {
+      "main": [
+        []
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "XML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "XML": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Create a row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "ed9f051e-5103-4ff8-9c95-91baa6709042",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "e42b4cd1dc982ea5e1c90e31eaed778cf83f91287a474e68091d0405ca01f09b"
+  },
+  "id": "2vNlnqBfueXdUn6L",
+  "tags": []
+}
